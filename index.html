@@ -58,7 +58,38 @@
     .next-boss { border-left: 4px solid var(--orange); }
     .next-title { font-size: 15px; font-weight: 700; color: var(--orange); margin-bottom: 4px; }
     .next-time { font-size: 14px; color: #e2e8f0; }
-    .modes label, .chk { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-size: 13px; }
+    .modes label, .chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; }
+
+    /* Layout gọn theo bản vẽ */
+    .sound-params {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .sound-params label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .sound-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .sound-checks {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sound-bottom .btn-green {
+      align-self: flex-end;
+      white-space: nowrap;
+    }
+
     .table-wrap {
       max-height: 45vh; overflow-y: auto;
       border: 1px solid var(--border); border-radius: 10px;
@@ -111,34 +142,34 @@
       </div>
     </div>
 
-    <!-- 3. Sound & Settings (đưa lên vị trí thứ 3) -->
+    <!-- 3. Sound & Settings -->
     <div class="card">
-      <div class="row" style="margin-bottom:8px;">
+      <div class="row" style="margin-bottom:6px; flex-wrap: nowrap;">
         <select id="cmbSound">
           <option value="0">1. Tiếng Bíp Cơ Bản</option>
           <option value="1">2. Chuông Cảnh Báo Cao</option>
           <option value="2">3. Nhịp Đôi Khẩn Cấp</option>
           <option value="3">4. File Âm Thanh Riêng</option>
         </select>
-        <button class="btn-gray" id="btnChooseFile">Chọn File</button>
+        <button class="btn-gray" id="btnChooseFile" style="white-space: nowrap;">Chọn File</button>
         <input type="file" id="fileAudio" accept="audio/*" style="display:none;" />
       </div>
       <div class="muted" id="lblSoundUsing" style="margin-bottom:10px;">Đang dùng: Tiếng Bíp Cơ Bản</div>
 
-      <div class="row between" style="margin-bottom:8px;">
+      <div class="sound-params">
         <label>Báo trước (giây): <input type="number" id="numAlert1" min="1" max="600" value="60" /></label>
         <label>Số tiếng: <input type="number" id="numBeepCount" min="1" max="20" value="3" /></label>
       </div>
-      <div class="row between" style="margin-bottom:8px;">
-        <label class="chk"><input type="checkbox" id="chkContinuous" /> Kêu liên tục đến khi nhấn OK</label>
+      <div class="sound-bottom">
+        <div class="sound-checks">
+          <label class="chk"><input type="checkbox" id="chkContinuous" /> Kêu liên tục đến khi nhấn OK</label>
+          <label class="chk"><input type="checkbox" id="chkMute" /> Tắt âm chuông</label>
+        </div>
         <button class="btn-green" id="btnTest">Test Chuông</button>
-      </div>
-      <div class="row">
-        <label class="chk"><input type="checkbox" id="chkMute" /> Tắt âm chuông</label>
       </div>
     </div>
 
-    <!-- 4. Next Boss (đẩy xuống vị trí thứ 4) -->
+    <!-- 4. Next Boss -->
     <div class="card next-boss">
       <div class="next-title" id="lblNextBoss">Boss tiếp theo: Chưa có dữ liệu</div>
       <div class="next-time" id="lblCountdown">Còn lại: 00 giờ 00 phút 00 giây</div>
