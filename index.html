@@ -60,7 +60,6 @@
     .next-time { font-size: 14px; color: #e2e8f0; }
     .modes label, .chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; }
 
-    /* Layout gọn theo bản vẽ */
     .sound-params {
       display: flex;
       align-items: center;
@@ -84,12 +83,6 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-    }
-    .sound-checks-row {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      flex-wrap: wrap;
     }
     .sound-bottom .btn-green {
       white-space: nowrap;
@@ -124,7 +117,7 @@
 </head>
 <body>
   <div class="container">
-    <!-- 1 & 2. Header + Google Sheet (gộp chung) -->
+    <!-- 1. Header + Google Sheet (gộp chung) -->
     <div class="card">
       <div class="row between">
         <div class="clock" id="lblClock">Giờ VN: --:--:--</div>
@@ -143,7 +136,7 @@
       </div>
     </div>
 
-    <!-- 3. Sound & Settings -->
+    <!-- 2. Sound & Settings (đẩy lên ngay dưới Header+Sheet) -->
     <div class="card">
       <div class="row" style="margin-bottom:6px; flex-wrap: nowrap;">
         <select id="cmbSound">
@@ -164,21 +157,19 @@
       <div class="sound-bottom">
         <div class="sound-checks">
           <label class="chk"><input type="checkbox" id="chkContinuous" /> Kêu liên tục đến khi nhấn OK</label>
-          <div class="sound-checks-row">
-            <label class="chk"><input type="checkbox" id="chkMute" /> Tắt âm chuông</label>
-          </div>
+          <label class="chk"><input type="checkbox" id="chkMute" /> Tắt âm chuông</label>
         </div>
         <button class="btn-green" id="btnTest">Test Chuông</button>
       </div>
     </div>
 
-    <!-- 4. Next Boss -->
+    <!-- 3. Next Boss (đếm giờ boss) -->
     <div class="card next-boss">
       <div class="next-title" id="lblNextBoss">Boss tiếp theo: Chưa có dữ liệu</div>
       <div class="next-time" id="lblCountdown">Còn lại: 00 giờ 00 phút 00 giây</div>
     </div>
 
-    <!-- 5. Mode Filter -->
+    <!-- 4. Mode Filter -->
     <div class="card modes">
       <div class="row between">
         <label><input type="radio" name="mode" value="Peace" checked /> Peace</label>
@@ -188,7 +179,7 @@
       </div>
     </div>
 
-    <!-- 6. Table -->
+    <!-- 5. Table -->
     <div class="table-wrap">
       <table>
         <thead>
