@@ -76,7 +76,7 @@
     }
     .sound-bottom {
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       justify-content: space-between;
       gap: 12px;
     }
@@ -85,8 +85,13 @@
       flex-direction: column;
       gap: 8px;
     }
+    .sound-checks-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
     .sound-bottom .btn-green {
-      align-self: flex-end;
       white-space: nowrap;
     }
 
@@ -119,7 +124,7 @@
 </head>
 <body>
   <div class="container">
-    <!-- 1. Header -->
+    <!-- 1 & 2. Header + Google Sheet (gộp chung) -->
     <div class="card">
       <div class="row between">
         <div class="clock" id="lblClock">Giờ VN: --:--:--</div>
@@ -132,11 +137,7 @@
           <input type="number" id="numRefresh" min="1" max="1440" value="120" />
         </div>
       </div>
-    </div>
-
-    <!-- 2. Google Sheet -->
-    <div class="card">
-      <div class="row" style="flex-wrap: nowrap;">
+      <div class="row" style="flex-wrap: nowrap; margin-top:10px;">
         <input type="text" id="txtSheetUrl" placeholder="Dán link Google Sheet (công khai)..." />
         <button class="btn-green" id="btnLoadSheet" style="white-space: nowrap;">Tải</button>
       </div>
@@ -163,7 +164,9 @@
       <div class="sound-bottom">
         <div class="sound-checks">
           <label class="chk"><input type="checkbox" id="chkContinuous" /> Kêu liên tục đến khi nhấn OK</label>
-          <label class="chk"><input type="checkbox" id="chkMute" /> Tắt âm chuông</label>
+          <div class="sound-checks-row">
+            <label class="chk"><input type="checkbox" id="chkMute" /> Tắt âm chuông</label>
+          </div>
         </div>
         <button class="btn-green" id="btnTest">Test Chuông</button>
       </div>
