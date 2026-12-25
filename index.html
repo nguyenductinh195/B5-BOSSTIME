@@ -72,9 +72,8 @@
     .top-meta-left {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      gap: 14px;
       flex: 1;
-      gap: 12px;
       flex-wrap: nowrap;
       min-width: 0;
     }
@@ -143,7 +142,7 @@
 </head>
 <body>
   <div class="container">
-    <!-- Layout 1: Sheet + Cập nhật/Làm mới + Nút Chuông + Giữ màn hình -->
+    <!-- Layout 1: Sheet + Làm mới/Cập nhật + Nút Chuông + Giữ màn hình -->
     <div class="card">
       <div class="row" style="flex-wrap: nowrap;">
         <input type="text" id="txtSheetUrl" placeholder="Dán link Google Sheet (công khai)..." />
@@ -151,11 +150,11 @@
       </div>
       <div class="top-meta-row">
         <div class="top-meta-left">
-          <div class="muted" id="lblLastUpdate">Cập nhật lúc: --:--:--</div>
           <div class="row" style="gap: 6px; flex-wrap: nowrap;">
             <span class="muted">Làm mới (p):</span>
             <input type="number" id="numRefresh" min="1" max="1440" value="120" />
           </div>
+          <div class="muted" id="lblLastUpdate">Cập nhật lúc: --:--:--</div>
         </div>
         <div class="row" style="gap: 6px; flex-wrap: nowrap;">
           <button class="btn-gray" id="btnToggleSound" title="Cài đặt chuông" style="white-space: nowrap;">🔔</button>
