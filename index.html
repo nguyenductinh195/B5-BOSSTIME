@@ -60,7 +60,23 @@
     .next-time { font-size: 14px; color: #e2e8f0; }
     .modes label, .chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; }
 
-    /* Layout card âm thanh theo ảnh mới */
+    /* Layout 1 theo ảnh mới */
+    .top-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .top-meta-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    /* Layout card âm thanh */
     .sound-mid {
       display: flex;
       align-items: center;
@@ -117,26 +133,26 @@
 </head>
 <body>
   <div class="container">
-    <!-- Header + Google Sheet -->
+    <!-- Layout 1: Sheet + Cập nhật/Làm mới + Giữ màn hình -->
     <div class="card">
-      <div class="row between">
-        <div class="clock" id="lblClock">Giờ VN: --:--:--</div>
-        <button class="btn-cyan" id="btnWake">Giữ màn hình: TẮT</button>
-      </div>
-      <div class="row between" style="margin-top:8px;">
-        <div class="muted" id="lblLastUpdate">Cập nhật lúc: --:--:--</div>
-        <div class="row">
-          <span class="muted">Làm mới (p):</span>
-          <input type="number" id="numRefresh" min="1" max="1440" value="120" />
-        </div>
-      </div>
-      <div class="row" style="flex-wrap: nowrap; margin-top:10px;">
+      <div class="row" style="flex-wrap: nowrap;">
         <input type="text" id="txtSheetUrl" placeholder="Dán link Google Sheet (công khai)..." />
         <button class="btn-green" id="btnLoadSheet" style="white-space: nowrap;">Tải</button>
       </div>
+      <div class="top-meta-row">
+        <div class="top-meta-left">
+          <div class="muted" id="lblLastUpdate">Cập nhật lúc: --:--:--</div>
+          <div class="row" style="gap: 6px;">
+            <span class="muted">Làm mới (p):</span>
+            <input type="number" id="numRefresh" min="1" max="1440" value="120" />
+          </div>
+        </div>
+        <button class="btn-cyan" id="btnWake" style="white-space: nowrap;">Giữ màn hình: TẮT</button>
+      </div>
+      <span id="lblClock" style="display:none;">Giờ VN: --:--:--</span>
     </div>
 
-    <!-- Sound & Settings -->
+    <!-- Layout 2: Sound & Settings -->
     <div class="card">
       <div class="row" style="margin-bottom:6px; flex-wrap: nowrap;">
         <select id="cmbSound">
@@ -164,13 +180,13 @@
       </div>
     </div>
 
-    <!-- Next Boss -->
+    <!-- Layout 3: Next Boss -->
     <div class="card next-boss">
       <div class="next-title" id="lblNextBoss">Boss tiếp theo: Chưa có dữ liệu</div>
       <div class="next-time" id="lblCountdown">Còn lại: 00 giờ 00 phút 00 giây</div>
     </div>
 
-    <!-- Mode Filter -->
+    <!-- Layout 4: Mode Filter -->
     <div class="card modes">
       <div class="row between">
         <label><input type="radio" name="mode" value="Peace" checked /> Peace</label>
@@ -180,7 +196,7 @@
       </div>
     </div>
 
-    <!-- Table -->
+    <!-- Layout 5: Table -->
     <div class="table-wrap">
       <table>
         <thead>
