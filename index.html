@@ -133,7 +133,7 @@
 </head>
 <body>
   <div class="container">
-    <!-- Layout 1: Sheet + Cập nhật/Làm mới + Giữ màn hình -->
+    <!-- Layout 1: Sheet + Cập nhật/Làm mới + Nút Chuông + Giữ màn hình -->
     <div class="card">
       <div class="row" style="flex-wrap: nowrap;">
         <input type="text" id="txtSheetUrl" placeholder="Dán link Google Sheet (công khai)..." />
@@ -147,13 +147,16 @@
             <input type="number" id="numRefresh" min="1" max="1440" value="120" />
           </div>
         </div>
-        <button class="btn-cyan" id="btnWake" style="white-space: nowrap;">Giữ màn hình: TẮT</button>
+        <div class="row" style="gap: 6px; flex-wrap: nowrap;">
+          <button class="btn-gray" id="btnToggleSound" title="Cài đặt chuông" style="white-space: nowrap;">🔔</button>
+          <button class="btn-cyan" id="btnWake" style="white-space: nowrap;">Giữ màn hình: TẮT</button>
+        </div>
       </div>
       <span id="lblClock" style="display:none;">Giờ VN: --:--:--</span>
     </div>
 
-    <!-- Layout 2: Sound & Settings -->
-    <div class="card">
+    <!-- Layout 2: Sound & Settings (ẩn mặc định) -->
+    <div class="card" id="soundCard" style="display:none;">
       <div class="row" style="margin-bottom:6px; flex-wrap: nowrap;">
         <select id="cmbSound">
           <option value="0">1. Tiếng Bíp Cơ Bản</option>
@@ -546,6 +549,12 @@
     updateSoundLabel();
 
     // Events
+    $("btnToggleSound").onclick = () => {
+      const card = $("soundCard");
+      const isHidden = card.style.display === "none" || !card.style.display;
+      card.style.display = isHidden ? "block" : "none";
+      $("btnToggleSound").className = isHidden ? "btn-cyan" : "btn-gray";
+    };
     $("btnLoadSheet").onclick = () => {
       if (!config.muted) ensureAudioCtx();
       config.sheetUrl = $("txtSheetUrl").value.trim();
@@ -624,3 +633,4 @@
   </script>
 </body>
 </html>
+```[cite: 2]
