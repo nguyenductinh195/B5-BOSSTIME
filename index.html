@@ -60,12 +60,20 @@
     .next-time { font-size: 14px; color: #e2e8f0; }
     .modes label, .chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; }
 
+    /* Layout card âm thanh theo ảnh mới */
+    .sound-mid {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
     .sound-params {
       display: flex;
       align-items: center;
-      gap: 18px;
+      gap: 16px;
       flex-wrap: wrap;
-      margin-bottom: 10px;
     }
     .sound-params label {
       display: inline-flex;
@@ -73,19 +81,11 @@
       gap: 6px;
       white-space: nowrap;
     }
-    .sound-bottom {
+    .sound-checks-row {
       display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .sound-checks {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .sound-bottom .btn-green {
-      white-space: nowrap;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
     }
 
     .table-wrap {
@@ -117,7 +117,7 @@
 </head>
 <body>
   <div class="container">
-    <!-- 1. Header + Google Sheet (gộp chung) -->
+    <!-- Header + Google Sheet -->
     <div class="card">
       <div class="row between">
         <div class="clock" id="lblClock">Giờ VN: --:--:--</div>
@@ -136,7 +136,7 @@
       </div>
     </div>
 
-    <!-- 2. Sound & Settings (đẩy lên ngay dưới Header+Sheet) -->
+    <!-- Sound & Settings -->
     <div class="card">
       <div class="row" style="margin-bottom:6px; flex-wrap: nowrap;">
         <select id="cmbSound">
@@ -150,26 +150,27 @@
       </div>
       <div class="muted" id="lblSoundUsing" style="margin-bottom:10px;">Đang dùng: Tiếng Bíp Cơ Bản</div>
 
-      <div class="sound-params">
-        <label>Báo trước (giây): <input type="number" id="numAlert1" min="1" max="600" value="60" /></label>
-        <label>Số tiếng: <input type="number" id="numBeepCount" min="1" max="20" value="3" /></label>
-      </div>
-      <div class="sound-bottom">
-        <div class="sound-checks">
-          <label class="chk"><input type="checkbox" id="chkContinuous" /> Kêu liên tục đến khi nhấn OK</label>
-          <label class="chk"><input type="checkbox" id="chkMute" /> Tắt âm chuông</label>
+      <div class="sound-mid">
+        <div class="sound-params">
+          <label>Báo trước (giây): <input type="number" id="numAlert1" min="1" max="600" value="60" /></label>
+          <label>Số tiếng: <input type="number" id="numBeepCount" min="1" max="20" value="3" /></label>
         </div>
-        <button class="btn-green" id="btnTest">Test Chuông</button>
+        <button class="btn-green" id="btnTest" style="white-space: nowrap;">Test Chuông</button>
+      </div>
+
+      <div class="sound-checks-row">
+        <label class="chk"><input type="checkbox" id="chkContinuous" /> Kêu liên tục đến khi nhấn OK</label>
+        <label class="chk"><input type="checkbox" id="chkMute" /> Tắt âm chuông</label>
       </div>
     </div>
 
-    <!-- 3. Next Boss (đếm giờ boss) -->
+    <!-- Next Boss -->
     <div class="card next-boss">
       <div class="next-title" id="lblNextBoss">Boss tiếp theo: Chưa có dữ liệu</div>
       <div class="next-time" id="lblCountdown">Còn lại: 00 giờ 00 phút 00 giây</div>
     </div>
 
-    <!-- 4. Mode Filter -->
+    <!-- Mode Filter -->
     <div class="card modes">
       <div class="row between">
         <label><input type="radio" name="mode" value="Peace" checked /> Peace</label>
@@ -179,7 +180,7 @@
       </div>
     </div>
 
-    <!-- 5. Table -->
+    <!-- Table -->
     <div class="table-wrap">
       <table>
         <thead>
