@@ -22,18 +22,28 @@
       --red: #d32f2f;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%;
+    }
     body {
       margin: 0; padding: 12px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg); color: var(--text);
       font-size: 14px;
+      display: flex;
+      flex-direction: column;
     }
-    .container { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+    .container {
+      max-width: 560px; width: 100%; margin: 0 auto;
+      display: flex; flex-direction: column; gap: 10px;
+      flex: 1; min-height: 0;
+    }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 10px 12px;
+      flex-shrink: 0;
     }
     .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .between { justify-content: space-between; }
@@ -108,12 +118,20 @@
     }
 
     .table-wrap {
-      max-height: 45vh; overflow-y: auto;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
       border: 1px solid var(--border); border-radius: 10px;
       background: #1a1d22;
     }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid #2e333c; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td {
+      padding: 5px 7px;
+      line-height: 1.25;
+      text-align: left;
+      border-bottom: 1px solid #2e333c;
+      white-space: nowrap;
+    }
     th {
       position: sticky; top: 0; background: #2a2e36;
       color: #fff; font-weight: 700; z-index: 1;
@@ -217,7 +235,7 @@
             <th style="width:62px;">Giờ VN</th>
             <th>Tên Boss</th>
             <th style="width:65px;">Điểm</th>
-            <th style="width:92px;">Trạng Thái</th>
+            <th style="width:112px;">Trạng Thái</th>
           </tr>
         </thead>
         <tbody id="gridBody"></tbody>
