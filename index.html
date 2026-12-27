@@ -67,7 +67,7 @@
     .next-time { font-size: 14px; color: #e2e8f0; }
     .modes label, .chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; }
 
-    /* Thanh công cụ trên cùng dàn đều 2 bên */
+    /* Thanh công cụ trên cùng: cụm làm mới + nút load sát trái, nhóm chuông & giữ màn hình bên phải */
     .top-meta-row {
       display: flex;
       align-items: center;
@@ -90,6 +90,11 @@
     .top-meta-actions button {
       padding: 7px 10px;
       font-size: 12.5px;
+    }
+    #btnLoadSheet {
+      padding: 7px 10px;
+      font-size: 15px;
+      line-height: 1;
     }
 
     .sound-mid {
@@ -154,7 +159,11 @@
 
     @media (max-width: 420px) {
       .top-meta-row { flex-wrap: wrap; }
-      .top-meta-left, .top-meta-actions {
+      .top-meta-left {
+        width: 100%;
+        justify-content: flex-start;
+      }
+      .top-meta-actions {
         width: 100%;
         justify-content: space-between;
       }
@@ -172,9 +181,9 @@
         <div class="top-meta-left">
           <span class="muted">Làm mới (p):</span>
           <input type="number" id="numRefresh" min="1" max="1440" value="120" />
+          <button class="btn-green" id="btnLoadSheet" title="Tải lại dữ liệu" aria-label="Tải lại dữ liệu">↻</button>
         </div>
         <div class="top-meta-actions">
-          <button class="btn-green" id="btnLoadSheet">Tải lại</button>
           <button class="btn-gray" id="btnToggleSound" title="Cài đặt chuông">🔔</button>
           <button class="btn-cyan" id="btnWake">Giữ màn hình: TẮT</button>
         </div>
@@ -421,6 +430,8 @@
 
     async function loadFromApi() {
       if (!SHEET_API_URL || SHEET_API_URL.includes("DAN_URL_WEB_APP")) return;
+      const btn = $("btnLoadSheet");
+      if (btn) btn.disabled = true;
       try {
         const res = await fetch(SHEET_API_URL, { cache: "no-store" });
         const data = await res.json();
@@ -436,6 +447,8 @@
       } catch (err) {
         console.error("Lỗi tải API:", err);
         alert("Không thể tải dữ liệu từ Apps Script Web App.");
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
