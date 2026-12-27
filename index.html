@@ -67,7 +67,6 @@
     .next-time { font-size: 14px; color: #e2e8f0; }
     .modes label, .chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; }
 
-    /* Thanh công cụ trên cùng: cụm làm mới + nút load sát trái, nhóm chuông & giữ màn hình bên phải */
     .top-meta-row {
       display: flex;
       align-items: center;
@@ -452,33 +451,51 @@
       }
     }
 
+    function getSpawnDate(now, timeStr) {
+      const [hh, mm] = timeStr.split(":").map(Number);
+      const spawn = new Date(now);
+      spawn.setHours(hh, mm, 0, 0);
+      const diffSec = Math.floor((spawn - now) / 1000);
+      if (diffSec < -43200) {
+        spawn.setDate(spawn.getDate() + 1);
+      }
+      return spawn;
+    }
+
     function refreshGrid() {
       const now = getVNTime();
       const body = $("gridBody");
       body.innerHTML = "";
-      let nextBoss = null, minDiff = Infinity;
+
+      const rows = [];
       const filteredKeys = new Set();
 
       for (const b of bossList) {
         const pt = getBossPoint(b.name, config.mode);
         if (config.onlyPoint && pt <= 0) continue;
 
-        const [hh, mm] = b.timeStr.split(":").map(Number);
-        const spawn = new Date(now);
-        spawn.setHours(hh, mm, 0, 0);
+        const spawn = getSpawnDate(now, b.timeStr);
         const diffSec = Math.floor((spawn - now) / 1000);
         if (diffSec < -300) continue;
 
-        filteredKeys.add(`${b.timeStr}|${b.name.toUpperCase()}`);
         const isRecent = diffSec <= 0;
-        if (!isRecent && diffSec < minDiff) {
-          minDiff = diffSec;
-          nextBoss = { ...b, pt, diffSec };
-        }
+        filteredKeys.add(`${b.timeStr}|${b.name.toUpperCase()}`);
+        rows.push({ ...b, pt, diffSec, isRecent });
+      }
 
+      rows.sort((a, b) => {
+        if (!a.isRecent && b.isRecent) return -1;
+        if (a.isRecent && !b.isRecent) return 1;
+        if (!a.isRecent && !b.isRecent) return a.diffSec - b.diffSec;
+        return b.diffSec - a.diffSec;
+      });
+
+      const nextBoss = rows.find(r => !r.isRecent) || null;
+
+      for (const r of rows) {
         const tr = document.createElement("tr");
-        if (isRecent) tr.className = "recent";
-        tr.innerHTML = `<td>${b.timeStr}</td><td class="name">${b.name}</td><td>${pt} đ</td><td>${isRecent ? "Vừa ra (<5p)" : "Chờ báo thức"}</td>`;
+        if (r.isRecent) tr.className = "recent";
+        tr.innerHTML = `<td>${r.timeStr}</td><td class="name">${r.name}</td><td>${r.pt} đ</td><td>${r.isRecent ? "Vừa ra (<5p)" : "Chờ báo thức"}</td>`;
         body.appendChild(tr);
       }
 
@@ -496,10 +513,7 @@
       for (const b of bossList) {
         const keyFilter = `${b.timeStr}|${b.name.toUpperCase()}`;
         if (!filteredKeys.has(keyFilter)) continue;
-        const [hh, mm] = b.timeStr.split(":").map(Number);
-        const spawn = new Date(now);
-        spawn.setHours(hh, mm, 0, 0);
-        const rem = Math.floor((spawn - now) / 1000);
+        const rem = Math.floor((getSpawnDate(now, b.timeStr) - now) / 1000);
         const alertKey = `${b.timeStr}_${b.name}`;
         if (rem <= config.alert1Sec && rem > config.alert1Sec - 3 && !alertedKeys.has(alertKey)) {
           alertedKeys.add(alertKey);
