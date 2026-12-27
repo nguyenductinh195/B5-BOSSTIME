@@ -49,6 +49,7 @@
     button {
       border: none; border-radius: 7px; padding: 8px 12px;
       font-weight: 600; color: #fff; cursor: pointer; font-size: 13px;
+      white-space: nowrap;
     }
     .btn-green { background: var(--green); }
     .btn-cyan { background: var(--cyan); }
@@ -59,28 +60,38 @@
       border: 1px solid var(--border); border-radius: 6px;
       padding: 7px 8px; font-size: 13px; outline: none;
     }
-    input[type="number"] { width: 68px; text-align: center; }
+    input[type="number"] { width: 64px; text-align: center; }
     select { flex: 1; min-width: 180px; }
     .next-boss { border-left: 4px solid var(--orange); }
     .next-title { font-size: 15px; font-weight: 700; color: var(--orange); margin-bottom: 4px; }
     .next-time { font-size: 14px; color: #e2e8f0; }
     .modes label, .chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; }
 
+    /* Thanh công cụ trên cùng dàn đều 2 bên */
     .top-meta-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      flex-wrap: nowrap;
+      gap: 8px;
+      width: 100%;
     }
     .top-meta-left {
       display: flex;
       align-items: center;
-      gap: 12px;
-      flex: 1;
-      flex-wrap: nowrap;
-      min-width: 0;
+      gap: 6px;
+      flex-shrink: 0;
     }
+    .top-meta-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .top-meta-actions button {
+      padding: 7px 10px;
+      font-size: 12.5px;
+    }
+
     .sound-mid {
       display: flex;
       align-items: center;
@@ -116,7 +127,7 @@
     }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     th, td {
-      padding: 5px 7px;
+      padding: 6px 8px;
       line-height: 1.25;
       text-align: left;
       border-bottom: 1px solid #2e333c;
@@ -141,8 +152,16 @@
     .modal p { margin: 0 0 18px; color: #e2e8f0; }
     .modal button { width: 100%; padding: 12px; font-size: 15px; }
 
-    @media (max-width: 480px) {
-      .top-meta-row, .top-meta-left { flex-wrap: wrap; }
+    @media (max-width: 420px) {
+      .top-meta-row { flex-wrap: wrap; }
+      .top-meta-left, .top-meta-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .top-meta-actions button {
+        flex: 1;
+        text-align: center;
+      }
     }
   </style>
 </head>
@@ -151,16 +170,13 @@
     <div class="card">
       <div class="top-meta-row">
         <div class="top-meta-left">
-          <div class="row" style="gap: 6px; flex-wrap: nowrap;">
-            <span class="muted">Làm mới (p):</span>
-            <input type="number" id="numRefresh" min="1" max="1440" value="120" />
-          </div>
-          <div class="muted" id="lblLastUpdate">Cập nhật lúc: --:--:--</div>
+          <span class="muted">Làm mới (p):</span>
+          <input type="number" id="numRefresh" min="1" max="1440" value="120" />
         </div>
-        <div class="row" style="gap: 6px; flex-wrap: nowrap;">
-          <button class="btn-green" id="btnLoadSheet" style="white-space: nowrap;">Tải lại</button>
-          <button class="btn-gray" id="btnToggleSound" title="Cài đặt chuông" style="white-space: nowrap;">🔔</button>
-          <button class="btn-cyan" id="btnWake" style="white-space: nowrap;">Giữ màn hình: TẮT</button>
+        <div class="top-meta-actions">
+          <button class="btn-green" id="btnLoadSheet">Tải lại</button>
+          <button class="btn-gray" id="btnToggleSound" title="Cài đặt chuông">🔔</button>
+          <button class="btn-cyan" id="btnWake">Giữ màn hình: TẮT</button>
         </div>
       </div>
       <span id="lblClock" style="display:none;">Giờ VN: --:--:--</span>
@@ -174,7 +190,7 @@
           <option value="2">3. Nhịp Đôi Khẩn Cấp</option>
           <option value="3">4. File Âm Thanh Riêng</option>
         </select>
-        <button class="btn-gray" id="btnChooseFile" style="white-space: nowrap;">Chọn File</button>
+        <button class="btn-gray" id="btnChooseFile">Chọn File</button>
         <input type="file" id="fileAudio" accept="audio/*" style="display:none;" />
       </div>
       <div class="muted" id="lblSoundUsing" style="margin-bottom:10px;">Đang dùng: Tiếng Bíp Cơ Bản</div>
@@ -184,7 +200,7 @@
           <label>Báo trước (giây): <input type="number" id="numAlert1" min="1" max="600" value="60" /></label>
           <label>Số tiếng: <input type="number" id="numBeepCount" min="1" max="20" value="3" /></label>
         </div>
-        <button class="btn-green" id="btnTest" style="white-space: nowrap;">Test Chuông</button>
+        <button class="btn-green" id="btnTest">Test Chuông</button>
       </div>
 
       <div class="sound-checks-row">
@@ -413,8 +429,6 @@
         if (items.length > 0) {
           bossList = items;
           alertedKeys.clear();
-          const vn = getVNTime();
-          $("lblLastUpdate").textContent = `Cập nhật lúc: ${vn.toTimeString().slice(0, 8)}`;
           refreshGrid();
           return;
         }
