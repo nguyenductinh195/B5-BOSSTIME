@@ -70,23 +70,21 @@
     .next-time { font-size: 14px; color: #e2e8f0; }
     .modes label, .chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; }
 
-    /* Layout 1 theo ảnh mới */
+    /* Layout 1 gọn gàng sau khi ẩn ô nhập link */
     .top-meta-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      margin-top: 10px;
+      gap: 10px;
       flex-wrap: nowrap;
     }
     .top-meta-left {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
       flex: 1;
       flex-wrap: nowrap;
       min-width: 0;
-      padding-left: 12px;
     }
 
     /* Layout card âm thanh */
@@ -161,12 +159,8 @@
 </head>
 <body>
   <div class="container">
-    <!-- Layout 1: Sheet + Làm mới/Cập nhật + Nút Chuông + Giữ màn hình -->
+    <!-- Layout 1: Ẩn khung nhập link + Nút Tải lại + Làm mới/Cập nhật + Nút Chuông + Giữ màn hình -->
     <div class="card">
-      <div class="row" style="flex-wrap: nowrap;">
-        <input type="text" id="txtSheetUrl" placeholder="Dán link Google Sheet (công khai)..." />
-        <button class="btn-green" id="btnLoadSheet" style="white-space: nowrap;">Tải</button>
-      </div>
       <div class="top-meta-row">
         <div class="top-meta-left">
           <div class="row" style="gap: 6px; flex-wrap: nowrap;">
@@ -176,6 +170,7 @@
           <div class="muted" id="lblLastUpdate">Cập nhật lúc: --:--:--</div>
         </div>
         <div class="row" style="gap: 6px; flex-wrap: nowrap;">
+          <button class="btn-green" id="btnLoadSheet" style="white-space: nowrap;">Tải lại</button>
           <button class="btn-gray" id="btnToggleSound" title="Cài đặt chuông" style="white-space: nowrap;">🔔</button>
           <button class="btn-cyan" id="btnWake" style="white-space: nowrap;">Giữ màn hình: TẮT</button>
         </div>
@@ -280,10 +275,13 @@
     };
 
     const defaultConfig = {
-      sheetUrl: "", soundIndex: 0, alert1Sec: 60, beepCount: 3,
+      sheetUrl: "https://docs.google.com/spreadsheets/d/1pU50dNySYjtI2jMCjIZf57PrR-aCWY-ToDfe6b9V3Ls/edit?gid=0#gid=0",
+      soundIndex: 0, alert1Sec: 60, beepCount: 3,
       continuous: false, muted: false, mode: "Peace", onlyPoint: false, refreshMin: 120
     };
     let config = { ...defaultConfig, ...JSON.parse(localStorage.getItem("boss_alert_cfg") || "{}") };
+    config.sheetUrl = defaultConfig.sheetUrl; // Luôn ưu tiên link gán cứng
+
     let bossList = [];
     let alertedKeys = new Set();
     let isRinging = false;
@@ -565,7 +563,6 @@
     }
 
     // Init UI
-    $("txtSheetUrl").value = config.sheetUrl;
     $("cmbSound").value = config.soundIndex;
     $("numAlert1").value = config.alert1Sec;
     $("numBeepCount").value = config.beepCount;
@@ -585,8 +582,6 @@
     };
     $("btnLoadSheet").onclick = () => {
       if (!config.muted) ensureAudioCtx();
-      config.sheetUrl = $("txtSheetUrl").value.trim();
-      saveConfig();
       lastRefreshMs = Date.now();
       loadGoogleSheet(config.sheetUrl);
     };
