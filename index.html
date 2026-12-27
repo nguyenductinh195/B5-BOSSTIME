@@ -506,12 +506,12 @@
 
         const { spawnVN, diffSec } = resolveSpawnVN(nowVN, b);
 
-        let group = 0; // 0: sắp ra, 1: vừa ra (<5p), 2: đã spawn
+        let group = 0; // 0: sắp ra, 1: vừa ra (<3p), 2: đã spawn
         let statusText = "Chờ báo thức";
-        if (diffSec <= 0 && diffSec >= -300) {
+        if (diffSec <= 0 && diffSec >= -180) {
           group = 1;
-          statusText = "Vừa ra (<5p)";
-        } else if (diffSec < -300) {
+          statusText = "Vừa ra (<3p)";
+        } else if (diffSec < -180) {
           group = 2;
           statusText = "Đã spawn";
         }
@@ -520,7 +520,10 @@
       }
 
       rows.sort((a, b) => {
-        if (a.group !== b.group) return a.group - b.group;
+        const order = { 1: 0, 0: 1, 2: 2 };
+        if (order[a.group] !== order[b.group]) {
+          return order[a.group] - order[b.group];
+        }
         if (a.group === 0) return a.diffSec - b.diffSec;
         if (a.group === 1) return b.diffSec - a.diffSec;
         return b.spawnVN - a.spawnVN;
