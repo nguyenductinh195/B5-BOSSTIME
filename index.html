@@ -397,10 +397,24 @@
       $("alarmModal").style.display = "none";
     }
 
+    function toVNDateFromTs(ts) {
+      const d = new Date(ts);
+      const utc = d.getTime() + d.getTimezoneOffset() * 60000;
+      return new Date(utc + 7 * 3600000);
+    }
+
     function toVNTimeStr(ts) {
-      const utc = ts + new Date(ts).getTimezoneOffset() * 60000;
-      const vn = new Date(utc + 7 * 3600000);
+      const vn = toVNDateFromTs(ts);
       return `${String(vn.getHours()).padStart(2, "0")}:${String(vn.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function parseTimestamp(val) {
+      if (val === null || val === undefined || val === "") return 0;
+      if (typeof val === "number" && Number.isFinite(val)) return val;
+      const num = Number(val);
+      if (Number.isFinite(num) && num > 0) return num;
+      const parsed = Date.parse(String(val));
+      return Number.isFinite(parsed) ? parsed : 0;
     }
 
     function normalizeApiItems(list) {
@@ -410,23 +424,33 @@
         const name = String(row?.name || row?.boss || "").replace(/\s+/g, " ").trim().toUpperCase();
         if (!name) continue;
 
-        let timeStr = "";
-        const rawTime = row?.timeStr || row?.spawnTime || "";
-        const mTime = String(rawTime).match(/\b(\d{1,2}):(\d{2})\b/);
-        if (mTime) {
-          timeStr = `${String(+mTime[1]).padStart(2, "0")}:${String(+mTime[2]).padStart(2, "0")}`;
-        } else {
+        let spawnTs = parseTimestamp(row?.nextSpawn);
+        if (!spawnTs) {
           const cd = Number(row?.cooldownHours || row?.cooldown || 0);
-          const dieTs = Number(row?.lastDie || 0);
-          const spawnTs = Number(row?.nextSpawn || (dieTs && cd > 0 ? dieTs + cd * 3600000 : 0));
-          if (spawnTs > 0) timeStr = toVNTimeStr(spawnTs);
+          const dieTs = parseTimestamp(row?.lastDie);
+          if (dieTs > 0 && cd > 0) spawnTs = dieTs + cd * 3600000;
         }
-        if (!timeStr) continue;
+        if (!spawnTs) {
+          spawnTs = parseTimestamp(row?.spawnTime || row?.timeStr);
+        }
 
-        const key = `${timeStr}|${name}`;
+        let timeStr = "";
+        let dateKey = "";
+        if (spawnTs > 0) {
+          const vnSpawn = toVNDateFromTs(spawnTs);
+          timeStr = `${String(vnSpawn.getHours()).padStart(2, "0")}:${String(vnSpawn.getMinutes()).padStart(2, "0")}`;
+          dateKey = getVNDateKey(vnSpawn);
+        } else {
+          const rawTime = row?.timeStr || row?.spawnTime || "";
+          const mTime = String(rawTime).match(/\b(\d{1,2}):(\d{2})\b/);
+          if (!mTime) continue;
+          timeStr = `${String(+mTime[1]).padStart(2, "0")}:${String(+mTime[2]).padStart(2, "0")}`;
+        }
+
+        const key = `${dateKey}|${timeStr}|${name}`;
         if (!seen.has(key)) {
           seen.add(key);
-          items.push({ timeStr, name });
+          items.push({ timeStr, name, spawnTs: spawnTs || null, dateKey });
         }
       }
       return items;
@@ -456,19 +480,21 @@
       }
     }
 
-    function getSpawnDate(now, timeStr) {
-      const [hh, mm] = timeStr.split(":").map(Number);
-      const spawn = new Date(now);
-      spawn.setHours(hh, mm, 0, 0);
-      const diffSec = Math.floor((spawn - now) / 1000);
-      if (diffSec < -43200) {
-        spawn.setDate(spawn.getDate() + 1);
+    function resolveSpawnVN(nowVN, b) {
+      if (b.spawnTs) {
+        const spawnVN = toVNDateFromTs(b.spawnTs);
+        const diffSec = Math.floor((spawnVN - nowVN) / 1000);
+        return { spawnVN, diffSec };
       }
-      return spawn;
+      const [hh, mm] = b.timeStr.split(":").map(Number);
+      const spawnVN = new Date(nowVN);
+      spawnVN.setHours(hh, mm, 0, 0);
+      const diffSec = Math.floor((spawnVN - nowVN) / 1000);
+      return { spawnVN, diffSec };
     }
 
     function refreshGrid() {
-      const now = getVNTime();
+      const nowVN = getVNTime();
       const body = $("gridBody");
       body.innerHTML = "";
 
@@ -478,10 +504,9 @@
         const pt = getBossPoint(b.name, config.mode);
         if (config.onlyPoint && pt <= 0) continue;
 
-        const spawn = getSpawnDate(now, b.timeStr);
-        const diffSec = Math.floor((spawn - now) / 1000);
+        const { spawnVN, diffSec } = resolveSpawnVN(nowVN, b);
 
-        let group = 0; // 0: sắp ra, 1: vừa ra (<5p), 2: đã spawn (>5p)
+        let group = 0; // 0: sắp ra, 1: vừa ra (<5p), 2: đã spawn
         let statusText = "Chờ báo thức";
         if (diffSec <= 0 && diffSec >= -300) {
           group = 1;
@@ -491,14 +516,14 @@
           statusText = "Đã spawn";
         }
 
-        rows.push({ ...b, pt, diffSec, group, statusText, spawn });
+        rows.push({ ...b, pt, diffSec, group, statusText, spawnVN });
       }
 
       rows.sort((a, b) => {
         if (a.group !== b.group) return a.group - b.group;
-        if (a.group === 0) return a.diffSec - b.diffSec; // sắp ra gần nhất trước
-        if (a.group === 1) return b.diffSec - a.diffSec; // vừa ra gần 0s nhất trước
-        return b.spawn - a.spawn; // đã spawn mới nhất trước
+        if (a.group === 0) return a.diffSec - b.diffSec;
+        if (a.group === 1) return b.diffSec - a.diffSec;
+        return b.spawnVN - a.spawnVN;
       });
 
       const nextBoss = rows.find(r => r.group === 0) || null;
@@ -524,7 +549,8 @@
 
       for (const r of rows) {
         if (r.group === 2) continue;
-        const alertKey = `${getVNDateKey(r.spawn)}_${r.timeStr}_${r.name}`;
+        const datePart = r.dateKey || getVNDateKey(r.spawnVN);
+        const alertKey = `${datePart}_${r.timeStr}_${r.name}`;
         if (r.diffSec <= config.alert1Sec && r.diffSec > config.alert1Sec - 3 && !alertedKeys.has(alertKey)) {
           alertedKeys.add(alertKey);
           triggerAlarm(r.name, r.timeStr, `Còn ${config.alert1Sec} giây nữa Boss xuất hiện!`);
