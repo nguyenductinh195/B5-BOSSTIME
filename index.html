@@ -257,6 +257,7 @@
 
   <script>
     const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzgK75gMHlD7dq6hhfAF64fEnqGshY-QxXWfUskzqibDHkQAORKfTOV4d6PAr8SLlDmnA/exec";
+    const HOLD_SEC = 180; // Hold đúng vị trí theo giờ spawn 3 phút rồi đẩy xuống dưới
 
     const BOSS_POINTS = {
       Peace: {
@@ -403,11 +404,6 @@
       return new Date(utc + 7 * 3600000);
     }
 
-    function toVNTimeStr(ts) {
-      const vn = toVNDateFromTs(ts);
-      return `${String(vn.getHours()).padStart(2, "0")}:${String(vn.getMinutes()).padStart(2, "0")}`;
-    }
-
     function parseTimestamp(val) {
       if (val === null || val === undefined || val === "") return 0;
       if (typeof val === "number" && Number.isFinite(val)) return val;
@@ -487,8 +483,15 @@
         return { spawnVN, diffSec };
       }
       const [hh, mm] = b.timeStr.split(":").map(Number);
-      const spawnVN = new Date(nowVN);
-      spawnVN.setHours(hh, mm, 0, 0);
+      const spawnVN = new Date(Date.UTC(
+        nowVN.getFullYear(),
+        nowVN.getMonth(),
+        nowVN.getDate(),
+        hh,
+        mm,
+        0,
+        0
+      ));
       const diffSec = Math.floor((spawnVN - nowVN) / 1000);
       return { spawnVN, diffSec };
     }
@@ -506,35 +509,35 @@
 
         const { spawnVN, diffSec } = resolveSpawnVN(nowVN, b);
 
-        let group = 0; // 0: sắp ra, 1: vừa ra (<3p), 2: đã spawn
+        // 0: chưa ra HOẶC vừa ra trong 3p (hold đúng vị trí theo giờ spawn)
+        // 1: đã spawn quá 3p (đẩy xuống dưới)
+        let group = 0;
+        let isRecent = false;
         let statusText = "Chờ báo thức";
-        if (diffSec <= 0 && diffSec >= -180) {
+
+        if (diffSec <= 0 && diffSec >= -HOLD_SEC) {
+          isRecent = true;
+          statusText = `Vừa ra (${HOLD_SEC + diffSec}s)`;
+        } else if (diffSec < -HOLD_SEC) {
           group = 1;
-          statusText = "Vừa ra (<3p)";
-        } else if (diffSec < -180) {
-          group = 2;
           statusText = "Đã spawn";
         }
 
-        rows.push({ ...b, pt, diffSec, group, statusText, spawnVN });
+        rows.push({ ...b, pt, diffSec, group, isRecent, statusText, spawnVN });
       }
 
       rows.sort((a, b) => {
-        const order = { 1: 0, 0: 1, 2: 2 };
-        if (order[a.group] !== order[b.group]) {
-          return order[a.group] - order[b.group];
-        }
-        if (a.group === 0) return a.diffSec - b.diffSec;
-        if (a.group === 1) return b.diffSec - a.diffSec;
-        return b.spawnVN - a.spawnVN;
+        if (a.group !== b.group) return a.group - b.group;
+        if (a.group === 0) return a.spawnVN - b.spawnVN; // 16:07 -> 16:08 -> 16:21
+        return b.spawnVN - a.spawnVN; // Nhóm đã spawn (>3p): mới nhất lên trước
       });
 
-      const nextBoss = rows.find(r => r.group === 0) || null;
+      const nextBoss = rows.find(r => r.group === 0 && r.diffSec > 0) || null;
 
       for (const r of rows) {
         const tr = document.createElement("tr");
-        if (r.group === 1) tr.className = "recent";
-        else if (r.group === 2) tr.className = "spawned";
+        if (r.isRecent) tr.className = "recent";
+        else if (r.group === 1) tr.className = "spawned";
         tr.innerHTML = `<td>${r.timeStr}</td><td class="name">${r.name}</td><td>${r.pt} đ</td><td>${r.statusText}</td>`;
         body.appendChild(tr);
       }
@@ -551,7 +554,7 @@
       }
 
       for (const r of rows) {
-        if (r.group === 2) continue;
+        if (r.group === 1) continue;
         const datePart = r.dateKey || getVNDateKey(r.spawnVN);
         const alertKey = `${datePart}_${r.timeStr}_${r.name}`;
         if (r.diffSec <= config.alert1Sec && r.diffSec > config.alert1Sec - 3 && !alertedKeys.has(alertKey)) {
