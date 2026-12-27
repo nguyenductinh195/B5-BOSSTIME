@@ -22,9 +22,7 @@
       --red: #d32f2f;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      height: 100%;
-    }
+    html, body { height: 100%; }
     body {
       margin: 0; padding: 12px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -47,7 +45,6 @@
     }
     .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .between { justify-content: space-between; }
-    .clock { font-size: 17px; font-weight: 700; color: var(--blue); }
     .muted { color: var(--muted); font-size: 12px; font-style: italic; white-space: nowrap; }
     button {
       border: none; border-radius: 7px; padding: 8px 12px;
@@ -62,7 +59,6 @@
       border: 1px solid var(--border); border-radius: 6px;
       padding: 7px 8px; font-size: 13px; outline: none;
     }
-    input[type="text"] { width: 100%; }
     input[type="number"] { width: 68px; text-align: center; }
     select { flex: 1; min-width: 180px; }
     .next-boss { border-left: 4px solid var(--orange); }
@@ -70,7 +66,6 @@
     .next-time { font-size: 14px; color: #e2e8f0; }
     .modes label, .chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; }
 
-    /* Layout 1 gọn gàng sau khi ẩn ô nhập link */
     .top-meta-row {
       display: flex;
       align-items: center;
@@ -86,8 +81,6 @@
       flex-wrap: nowrap;
       min-width: 0;
     }
-
-    /* Layout card âm thanh */
     .sound-mid {
       display: flex;
       align-items: center;
@@ -114,7 +107,6 @@
       gap: 24px;
       flex-wrap: wrap;
     }
-
     .table-wrap {
       flex: 1;
       min-height: 0;
@@ -150,16 +142,12 @@
     .modal button { width: 100%; padding: 12px; font-size: 15px; }
 
     @media (max-width: 480px) {
-      .top-meta-row,
-      .top-meta-left {
-        flex-wrap: wrap;
-      }
+      .top-meta-row, .top-meta-left { flex-wrap: wrap; }
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- Layout 1: Ẩn khung nhập link + Nút Tải lại + Làm mới/Cập nhật + Nút Chuông + Giữ màn hình -->
     <div class="card">
       <div class="top-meta-row">
         <div class="top-meta-left">
@@ -178,7 +166,6 @@
       <span id="lblClock" style="display:none;">Giờ VN: --:--:--</span>
     </div>
 
-    <!-- Layout 2: Sound & Settings (ẩn mặc định) -->
     <div class="card" id="soundCard" style="display:none;">
       <div class="row" style="margin-bottom:6px; flex-wrap: nowrap;">
         <select id="cmbSound">
@@ -206,13 +193,11 @@
       </div>
     </div>
 
-    <!-- Layout 3: Next Boss -->
     <div class="card next-boss">
       <div class="next-title" id="lblNextBoss">Boss tiếp theo: Chưa có dữ liệu</div>
       <div class="next-time" id="lblCountdown">Còn lại: 00 giờ 00 phút 00 giây</div>
     </div>
 
-    <!-- Layout 4: Mode Filter -->
     <div class="card modes">
       <div class="row between">
         <label><input type="radio" name="mode" value="Peace" checked /> Peace</label>
@@ -222,7 +207,6 @@
       </div>
     </div>
 
-    <!-- Layout 5: Table -->
     <div class="table-wrap">
       <table>
         <thead>
@@ -238,7 +222,6 @@
     </div>
   </div>
 
-  <!-- Alarm Modal -->
   <div class="modal-bg" id="alarmModal">
     <div class="modal">
       <h2 id="popTitle">CẢNH BÁO BOSS!</h2>
@@ -248,6 +231,8 @@
   </div>
 
   <script>
+    const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzgK75gMHlD7dq6hhfAF64fEnqGshY-QxXWfUskzqibDHkQAORKfTOV4d6PAr8SLlDmnA/exec";
+
     const BOSS_POINTS = {
       Peace: {
         "CONTAMINATED CRUMA": 5, "COROON": 5, "SAMUEL": 5, "CABRIO": 5,
@@ -275,12 +260,14 @@
     };
 
     const defaultConfig = {
-      sheetUrl: "https://docs.google.com/spreadsheets/d/1pU50dNySYjtI2jMCjIZf57PrR-aCWY-ToDfe6b9V3Ls/edit?gid=0#gid=0",
       soundIndex: 0, alert1Sec: 60, beepCount: 3,
       continuous: false, muted: false, mode: "Peace", onlyPoint: false, refreshMin: 120
     };
-    let config = { ...defaultConfig, ...JSON.parse(localStorage.getItem("boss_alert_cfg") || "{}") };
-    config.sheetUrl = defaultConfig.sheetUrl; // Luôn ưu tiên link gán cứng
+
+    let config = { ...defaultConfig };
+    try {
+      config = { ...defaultConfig, ...JSON.parse(localStorage.getItem("boss_alert_cfg") || "{}") };
+    } catch (_) {}
 
     let bossList = [];
     let alertedKeys = new Set();
@@ -295,7 +282,7 @@
     const $ = id => document.getElementById(id);
 
     function saveConfig() {
-      localStorage.setItem("boss_alert_cfg", JSON.stringify(config));
+      try { localStorage.setItem("boss_alert_cfg", JSON.stringify(config)); } catch (_) {}
     }
 
     function getVNTime() {
@@ -320,13 +307,8 @@
 
     function stopSoundNow() {
       if (navigator.vibrate) navigator.vibrate(0);
-      if (customAudio) {
-        customAudio.pause();
-        customAudio.currentTime = 0;
-      }
-      if (audioCtx && audioCtx.state === "running") {
-        audioCtx.suspend().catch(() => {});
-      }
+      if (customAudio) { customAudio.pause(); customAudio.currentTime = 0; }
+      if (audioCtx && audioCtx.state === "running") audioCtx.suspend().catch(() => {});
     }
 
     function beep(freq, dur, delay = 0) {
@@ -352,17 +334,10 @@
         customAudio.play().catch(() => {});
         return;
       }
-      if (idx === 0) {
-        beep(1000, 0.35);
-      } else if (idx === 1) {
-        beep(1500, 0.25, 0);
-        beep(1800, 0.35, 0.33);
-      } else if (idx === 2) {
-        beep(1200, 0.18, 0);
-        beep(1200, 0.18, 0.24);
-      } else {
-        beep(1000, 0.35);
-      }
+      if (idx === 0) beep(1000, 0.35);
+      else if (idx === 1) { beep(1500, 0.25, 0); beep(1800, 0.35, 0.33); }
+      else if (idx === 2) { beep(1200, 0.18, 0); beep(1200, 0.18, 0.24); }
+      else beep(1000, 0.35);
     }
 
     function triggerAlarm(bossName, timeText, reason) {
@@ -374,8 +349,7 @@
 
       let played = 0;
       const run = () => {
-        if (!isRinging) return;
-        if (config.muted) return;
+        if (!isRinging || config.muted) return;
         if (config.continuous || played < config.beepCount) {
           playSingleAlert();
           played++;
@@ -394,105 +368,61 @@
       $("alarmModal").style.display = "none";
     }
 
-    function parseCsvLine(line) {
-      const res = [];
-      let cur = "", inQ = false;
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (ch === '"') inQ = !inQ;
-        else if ((ch === "," || ch === "\t" || ch === ";") && !inQ) {
-          res.push(cur.trim()); cur = "";
-        } else cur += ch;
-      }
-      res.push(cur.trim());
-      return res;
+    function toVNTimeStr(ts) {
+      const utc = ts + new Date(ts).getTimezoneOffset() * 60000;
+      const vn = new Date(utc + 7 * 3600000);
+      return `${String(vn.getHours()).padStart(2, "0")}:${String(vn.getMinutes()).padStart(2, "0")}`;
     }
 
-    function parseBossLines(lines) {
-      const items = [], seen = new Set();
-      let spawnIdx = -1, nameIdx = -1, headerFound = false;
+    function normalizeApiItems(list) {
+      const items = [];
+      const seen = new Set();
+      for (const row of list) {
+        const name = String(row?.name || row?.boss || "").replace(/\s+/g, " ").trim().toUpperCase();
+        if (!name) continue;
 
-      for (const line of lines) {
-        if (!line.trim()) continue;
-        const cells = parseCsvLine(line);
-        if (!headerFound) {
-          cells.forEach((c, idx) => {
-            const h = c.toUpperCase().trim();
-            if (/TIME\s*BOSS|BOSS\s*NAME|^BOSS$/.test(h)) nameIdx = idx;
-            if (/SPAWN\s*TIME/.test(h)) spawnIdx = idx;
-          });
-          if (spawnIdx >= 0) {
-            if (nameIdx < 0) nameIdx = Math.max(0, spawnIdx - 1);
-            headerFound = true;
-            continue;
-          }
+        let timeStr = "";
+        const rawTime = row?.timeStr || row?.spawnTime || "";
+        const mTime = String(rawTime).match(/\b(\d{1,2}):(\d{2})\b/);
+        if (mTime) {
+          timeStr = `${String(+mTime[1]).padStart(2, "0")}:${String(+mTime[2]).padStart(2, "0")}`;
+        } else {
+          const cd = Number(row?.cooldownHours || row?.cooldown || 0);
+          const dieTs = Number(row?.lastDie || 0);
+          const spawnTs = Number(row?.nextSpawn || (dieTs && cd > 0 ? dieTs + cd * 3600000 : 0));
+          if (spawnTs > 0) timeStr = toVNTimeStr(spawnTs);
         }
-        if (headerFound) {
-          const tRaw = cells[spawnIdx] || "";
-          const m = tRaw.match(/\b(\d{1,2}):(\d{2})(?::\d{2})?\b/);
-          if (!m) continue;
-          const hh = +m[1], mm = +m[2];
-          if (hh > 23 || mm > 59) continue;
-          const timeStr = `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
-          const name = (cells[nameIdx] || "").replace(/\s+/g, " ").trim();
-          if (!name || /^(\d+\s*hrs?|hrs?|respawn|rate|time\s*rs|[+-]?\d+%?)$/i.test(name)) continue;
-          const key = `${timeStr}|${name.toUpperCase()}`;
-          if (!seen.has(key)) { seen.add(key); items.push({ timeStr, name }); }
-          continue;
-        }
-        for (let c = 0; c < cells.length; c++) {
-          const cell = cells[c].trim();
-          const m = cell.match(/\b(\d{1,2}):(\d{2})(?::\d{2})?\b/);
-          if (!m || /\b\d+\s*hrs?\b/i.test(cell)) continue;
-          const hh = +m[1], mm = +m[2];
-          if (hh > 23 || mm > 59) continue;
-          const timeStr = `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
-          let name = cell.replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/, "").trim();
-          if (!name && c > 0 && !/^\d{1,2}:\d{2}|^\d+$|\b\d+\s*hrs?\b/i.test(cells[c-1])) name = cells[c-1];
-          if (!name && c + 1 < cells.length && !/^\d{1,2}:\d{2}|^\d+$|\b\d+\s*hrs?\b/i.test(cells[c+1])) name = cells[c+1];
-          name = name.replace(/\s+/g, " ").trim();
-          if (!name || /^(\d+\s*hrs?|hrs?|respawn|rate|time\s*rs|[+-]?\d+%?)$/i.test(name)) continue;
-          const key = `${timeStr}|${name.toUpperCase()}`;
-          if (!seen.has(key)) { seen.add(key); items.push({ timeStr, name }); }
+        if (!timeStr) continue;
+
+        const key = `${timeStr}|${name}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          items.push({ timeStr, name });
         }
       }
-      if (items.length > 0) {
-        bossList = items;
-        alertedKeys.clear();
-        const vn = getVNTime();
-        $("lblLastUpdate").textContent = `Cập nhật lúc: ${vn.toTimeString().slice(0,8)}`;
-        refreshGrid();
-        return true;
-      }
-      return false;
+      return items;
     }
 
-    async function loadGoogleSheet(url) {
-      if (!url.trim()) return;
-      const urls = [];
-      const mId = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-      if (mId) {
-        const id = mId[1];
-        const mGid = url.match(/gid=(\d+)/);
-        const gid = mGid ? mGid[1] : "0";
-        urls.push(`https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${gid}`);
-        urls.push(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&gid=${gid}`);
-      } else {
-        urls.push(url);
+    async function loadFromApi() {
+      if (!SHEET_API_URL || SHEET_API_URL.includes("DAN_URL_WEB_APP")) return;
+      try {
+        const res = await fetch(SHEET_API_URL, { cache: "no-store" });
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
+        const items = normalizeApiItems(list);
+        if (items.length > 0) {
+          bossList = items;
+          alertedKeys.clear();
+          const vn = getVNTime();
+          $("lblLastUpdate").textContent = `Cập nhật lúc: ${vn.toTimeString().slice(0, 8)}`;
+          refreshGrid();
+          return;
+        }
+        alert("API trả về dữ liệu rỗng hoặc không có giờ spawn.");
+      } catch (err) {
+        console.error("Lỗi tải API:", err);
+        alert("Không thể tải dữ liệu từ Apps Script Web App.");
       }
-      for (const u of urls) {
-        try {
-          const res = await fetch(u);
-          const text = await res.text();
-          if (text && !text.includes("<!DOCTYPE html>")) {
-            if (!parseBossLines(text.split(/\r?\n/))) {
-              alert("Đã tải được Sheet nhưng không tìm thấy giờ (HH:mm).");
-            }
-            return;
-          }
-        } catch (e) {}
-      }
-      alert("Không thể tải Google Sheet. Hãy đảm bảo Sheet đã mở quyền 'Bất kỳ ai có đường liên kết - Người xem'.");
     }
 
     function refreshGrid() {
@@ -562,7 +492,6 @@
       }
     }
 
-    // Init UI
     $("cmbSound").value = config.soundIndex;
     $("numAlert1").value = config.alert1Sec;
     $("numBeepCount").value = config.beepCount;
@@ -573,7 +502,6 @@
     document.querySelector(`input[name="mode"][value="${config.mode}"]`).checked = true;
     updateSoundLabel();
 
-    // Events
     $("btnToggleSound").onclick = () => {
       const card = $("soundCard");
       const isHidden = card.style.display === "none" || !card.style.display;
@@ -583,7 +511,7 @@
     $("btnLoadSheet").onclick = () => {
       if (!config.muted) ensureAudioCtx();
       lastRefreshMs = Date.now();
-      loadGoogleSheet(config.sheetUrl);
+      loadFromApi();
     };
     $("cmbSound").onchange = e => { config.soundIndex = Number(e.target.value); saveConfig(); updateSoundLabel(); };
     $("btnChooseFile").onclick = () => $("fileAudio").click();
@@ -642,14 +570,14 @@
       }
     };
 
-    if (config.sheetUrl) loadGoogleSheet(config.sheetUrl);
+    loadFromApi();
 
     setInterval(() => {
       const vn = getVNTime();
       $("lblClock").textContent = `Giờ VN: ${vn.toTimeString().slice(0,8)}`;
-      if (config.sheetUrl && Date.now() - lastRefreshMs >= config.refreshMin * 60000) {
+      if (Date.now() - lastRefreshMs >= config.refreshMin * 60000) {
         lastRefreshMs = Date.now();
-        loadGoogleSheet(config.sheetUrl);
+        loadFromApi();
       }
       refreshGrid();
     }, 1000);
