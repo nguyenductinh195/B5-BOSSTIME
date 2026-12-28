@@ -81,6 +81,16 @@
       gap: 6px;
       flex-shrink: 0;
     }
+    .top-meta-clock {
+      flex: 1;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--blue);
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
     .top-meta-actions {
       display: flex;
       align-items: center;
@@ -173,8 +183,13 @@
     @media (max-width: 420px) {
       .top-meta-row { flex-wrap: wrap; }
       .top-meta-left {
-        width: 100%;
         justify-content: flex-start;
+      }
+      .top-meta-clock {
+        order: -1;
+        width: 100%;
+        text-align: center;
+        padding-bottom: 2px;
       }
       .top-meta-actions {
         width: 100%;
@@ -196,12 +211,12 @@
           <input type="number" id="numRefresh" min="1" max="1440" value="120" />
           <button class="btn-gray" id="btnLoadSheet" title="Tải lại dữ liệu" aria-label="Tải lại dữ liệu">↻</button>
         </div>
+        <div class="top-meta-clock" id="lblClock">--:--:--</div>
         <div class="top-meta-actions">
           <button class="btn-gray" id="btnToggleSound" title="Cài đặt chuông">🔔</button>
           <button class="btn-cyan" id="btnWake">Giữ màn hình: TẮT</button>
         </div>
       </div>
-      <span id="lblClock" style="display:none;">Giờ VN: --:--:--</span>
     </div>
 
     <div class="card" id="soundCard" style="display:none;">
@@ -689,7 +704,7 @@
 
     setInterval(() => {
       const vn = getVNTime();
-      $("lblClock").textContent = `Giờ VN: ${vn.toTimeString().slice(0,8)}`;
+      $("lblClock").textContent = vn.toTimeString().slice(0, 8);
       if (Date.now() - lastRefreshMs >= config.refreshMin * 60000) {
         lastRefreshMs = Date.now();
         loadFromApi();
