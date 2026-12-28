@@ -269,7 +269,7 @@
   </div>
 
   <script>
-    const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzgK75gMHlD7dq6hhfAF64fEnqGshY-QxXWfUskzqibDHkQAORKfTOV4d6PAr8SLlDmnA/exec";
+    const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbwmeeY_nfW0_GHyiW3CreQeQ2T6GoYILLM5FScrnj72eRi8NcTsLrsnRE-V5y3oAMD7dA/exec";
     const HOLD_SEC = 180; // Hold đúng vị trí theo giờ spawn 3 phút rồi đẩy xuống dưới
 
     const BOSS_POINTS = {
@@ -424,7 +424,6 @@
       if (!s || s === "-" || s.toLowerCase() === "null" || s.toLowerCase() === "undefined") return 0;
       const num = Number(s);
       if (Number.isFinite(num) && num > 0) return num;
-      // Hỗ trợ định dạng dd/MM/yyyy HH:mm[:ss] nếu API trả chuỗi
       const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
       if (m) {
         const d = new Date(
@@ -454,13 +453,11 @@
 
         if (isInva) invaTotal++;
 
-        // Khớp Apps Script: lastDie (cột C), nextSpawn (cột B), cooldownHours (cột D)
         const dieTs = parseTimestamp(row?.lastDie);
         const cdHours = Number(row?.cooldownHours || 0);
         let spawnTs = parseTimestamp(row?.nextSpawn);
 
         if (isInva) {
-          // Chưa có giờ die thì không hiện trên list
           if (!dieTs) {
             invaDroppedNoDie++;
             return;
@@ -499,11 +496,13 @@
       const btn = $("btnLoadSheet");
       if (btn) btn.disabled = true;
       try {
-        const res = await fetch(SHEET_API_URL, { cache: "no-store" });
+        const sep = SHEET_API_URL.includes("?") ? "&" : "?";
+        const res = await fetch(`${SHEET_API_URL}${sep}_t=${Date.now()}`, { cache: "no-store" });
         const data = await res.json();
         const rawList = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
+        const sheetsFound = [...new Set(rawList.map(x => String(x?.sheet || "").toLowerCase()))];
+        console.log("[BossTimer] rawCount=", rawList.length, "sheets=", sheetsFound);
 
-        // Giữ nguyên doGet mặc định (gộp cả bosstimer và inva), không xóa boss trùng giờ
         const items = normalizeApiItems(rawList);
         if (items.length > 0) {
           bossList = items;
