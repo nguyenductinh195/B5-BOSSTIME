@@ -271,7 +271,6 @@
   <script>
     const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzgK75gMHlD7dq6hhfAF64fEnqGshY-QxXWfUskzqibDHkQAORKfTOV4d6PAr8SLlDmnA/exec";
     const HOLD_SEC = 180; // Hold đúng vị trí theo giờ spawn 3 phút rồi đẩy xuống dưới
-    const REQUIRE_DEATH_FOR_ALL = false; // Đổi thành true nếu muốn ẩn luôn boss thường khi thiếu Death Time GMT+7
 
     const BOSS_POINTS = {
       Peace: {
@@ -420,92 +419,55 @@
 
     function parseTimestamp(val) {
       if (val === null || val === undefined || val === "") return 0;
-      if (typeof val === "number" && Number.isFinite(val)) return val;
-      const num = Number(val);
+      if (typeof val === "number" && Number.isFinite(val)) return val > 0 ? val : 0;
+      const s = String(val).trim();
+      if (!s || s === "-" || s.toLowerCase() === "null" || s.toLowerCase() === "undefined") return 0;
+      const num = Number(s);
       if (Number.isFinite(num) && num > 0) return num;
-      const parsed = Date.parse(String(val));
-      return Number.isFinite(parsed) ? parsed : 0;
+      const parsed = Date.parse(s);
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
     }
 
-    function getDieTimestamp(row) {
-      const candidates = [
-        row?.lastDie, row?.dieTime, row?.diedAt, row?.dieAt,
-        row?.deathTime, row?.death_time, row?.deadTime, row?.dead_time,
-        row?.deathTimeGMT7, row?.deathTimeGmt7, row?.death_time_gmt7,
-        row?.["Death Time GMT+7"], row?.["Death Time"],
-        row?.dieTimestamp, row?.gioDie, row?.timeDie, row?.timeDead,
-        row?.last_die, row?.die
-      ];
-      for (const c of candidates) {
-        if (c === false || c === null || c === undefined) continue;
-        const s = String(c).trim().toLowerCase();
-        if (!s || s === "-" || s === "null" || s === "undefined" || s === "nan" || s === "chưa có") continue;
-        const ts = parseTimestamp(c);
-        if (ts > 0) return ts;
-      }
-      return 0;
-    }
-
-    function hasDeathFieldInRow(row) {
-      return [
-        "lastDie", "dieTime", "diedAt", "dieAt",
-        "deathTime", "death_time", "deadTime", "dead_time",
-        "deathTimeGMT7", "deathTimeGmt7", "death_time_gmt7",
-        "Death Time GMT+7", "Death Time", "gioDie", "timeDie", "timeDead", "die"
-      ].some(k => row && Object.prototype.hasOwnProperty.call(row, k));
-    }
-
-    function normalizeApiItems(list, defaultLabel = "", uidPrefix = "") {
+    function normalizeApiItems(list, forceLabel = "") {
       const items = [];
 
       list.forEach((row, idx) => {
-        const name = String(row?.name || row?.boss || "").replace(/\s+/g, " ").trim().toUpperCase();
+        const name = String(row?.name || "").replace(/\s+/g, " ").trim().toUpperCase();
         if (!name) return;
 
-        const rowLabel = String(row?.sheet || row?.source || row?.label || row?.tag || "").toLowerCase();
-        const isInva = defaultLabel === "inva" || rowLabel === "inva";
+        const sheetName = String(row?.sheet || "").trim().toLowerCase();
+        const tag = String(row?.tag || "").trim().toUpperCase();
+        const isInva = forceLabel === "inva" || sheetName === "inva" || tag === "INVA";
         const label = isInva ? "inva" : "";
 
-        const dieTs = getDieTimestamp(row);
+        // Khớp đúng script Apps Script: lastDie (cột C), nextSpawn (cột B), cooldownHours (cột D)
+        const dieTs = parseTimestamp(row?.lastDie);
+        const cdHours = Number(row?.cooldownHours || 0);
         let spawnTs = parseTimestamp(row?.nextSpawn);
 
         if (isInva) {
-          if (row?.hasDie === false || !dieTs) return;
-          if (!spawnTs) {
-            const cd = Number(row?.cooldownHours || row?.cooldown || 0);
-            if (cd > 0) spawnTs = dieTs + cd * 3600000;
+          // Chặn boss inva chưa có giờ die (lastDie null/rỗng)
+          if (!dieTs) return;
+          if (!spawnTs && cdHours > 0) {
+            spawnTs = dieTs + cdHours * 3600000;
           }
           if (!spawnTs) return;
         } else {
-          if (row?.hasDie === false) return;
-          if (REQUIRE_DEATH_FOR_ALL && hasDeathFieldInRow(row) && !dieTs) return;
-          if (!spawnTs) {
-            const cd = Number(row?.cooldownHours || row?.cooldown || 0);
-            if (dieTs > 0 && cd > 0) spawnTs = dieTs + cd * 3600000;
+          if (!spawnTs && dieTs > 0 && cdHours > 0) {
+            spawnTs = dieTs + cdHours * 3600000;
           }
-          if (!spawnTs) {
-            spawnTs = parseTimestamp(row?.spawnTime || row?.timeStr);
-          }
+          if (!spawnTs) return;
         }
 
-        let timeStr = "";
-        let dateKey = "";
-        if (spawnTs > 0) {
-          const vnSpawn = toVNDateFromTs(spawnTs);
-          timeStr = `${String(vnSpawn.getHours()).padStart(2, "0")}:${String(vnSpawn.getMinutes()).padStart(2, "0")}`;
-          dateKey = getVNDateKey(vnSpawn);
-        } else {
-          const rawTime = row?.timeStr || row?.spawnTime || "";
-          const mTime = String(rawTime).match(/\b(\d{1,2}):(\d{2})\b/);
-          if (!mTime) return;
-          timeStr = `${String(+mTime[1]).padStart(2, "0")}:${String(+mTime[2]).padStart(2, "0")}`;
-        }
+        const vnSpawn = toVNDateFromTs(spawnTs);
+        const timeStr = `${String(vnSpawn.getHours()).padStart(2, "0")}:${String(vnSpawn.getMinutes()).padStart(2, "0")}`;
+        const dateKey = getVNDateKey(vnSpawn);
 
         items.push({
-          uid: `${uidPrefix || label || "main"}_${idx}_${name}_${timeStr}`,
+          uid: String(row?.id || `${label || "main"}_${idx}_${name}_${spawnTs}`),
           timeStr,
           name,
-          spawnTs: spawnTs || null,
+          spawnTs,
           dateKey,
           label
         });
@@ -521,25 +483,10 @@
       try {
         const res = await fetch(SHEET_API_URL, { cache: "no-store" });
         const data = await res.json();
-        const mainList = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
-        const mainItems = normalizeApiItems(mainList, "", "main");
-        let invaItems = [];
+        const rawList = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
 
-        if (Array.isArray(data?.inva)) {
-          invaItems = normalizeApiItems(data.inva, "inva", "inva");
-        } else {
-          try {
-            const sep = SHEET_API_URL.includes("?") ? "&" : "?";
-            const resInva = await fetch(`${SHEET_API_URL}${sep}sheet=inva`, { cache: "no-store" });
-            const invaData = await resInva.json();
-            const invaList = Array.isArray(invaData) ? invaData : (Array.isArray(invaData?.data) ? invaData.data : []);
-            if (invaList.length > 0 && invaList !== mainList) {
-              invaItems = normalizeApiItems(invaList, "inva", "inva");
-            }
-          } catch (_) {}
-        }
-
-        const items = [...mainItems, ...invaItems];
+        // Script doGet mặc định trả về gộp cả bosstimer và inva (không xóa trùng giờ)
+        const items = normalizeApiItems(rawList);
         if (items.length > 0) {
           bossList = items;
           alertedKeys.clear();
@@ -556,21 +503,7 @@
     }
 
     function resolveSpawnVN(nowVN, b) {
-      if (b.spawnTs) {
-        const spawnVN = toVNDateFromTs(b.spawnTs);
-        const diffSec = Math.floor((spawnVN - nowVN) / 1000);
-        return { spawnVN, diffSec };
-      }
-      const [hh, mm] = b.timeStr.split(":").map(Number);
-      const spawnVN = new Date(Date.UTC(
-        nowVN.getFullYear(),
-        nowVN.getMonth(),
-        nowVN.getDate(),
-        hh,
-        mm,
-        0,
-        0
-      ));
+      const spawnVN = toVNDateFromTs(b.spawnTs);
       const diffSec = Math.floor((spawnVN - nowVN) / 1000);
       return { spawnVN, diffSec };
     }
