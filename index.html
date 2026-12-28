@@ -271,6 +271,7 @@
   <script>
     const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzgK75gMHlD7dq6hhfAF64fEnqGshY-QxXWfUskzqibDHkQAORKfTOV4d6PAr8SLlDmnA/exec";
     const HOLD_SEC = 180; // Hold đúng vị trí theo giờ spawn 3 phút rồi đẩy xuống dưới
+    const REQUIRE_DEATH_FOR_ALL = false; // Đổi thành true nếu muốn ẩn luôn boss thường khi thiếu Death Time GMT+7
 
     const BOSS_POINTS = {
       Peace: {
@@ -430,6 +431,8 @@
       const candidates = [
         row?.lastDie, row?.dieTime, row?.diedAt, row?.dieAt,
         row?.deathTime, row?.death_time, row?.deadTime, row?.dead_time,
+        row?.deathTimeGMT7, row?.deathTimeGmt7, row?.death_time_gmt7,
+        row?.["Death Time GMT+7"], row?.["Death Time"],
         row?.dieTimestamp, row?.gioDie, row?.timeDie, row?.timeDead,
         row?.last_die, row?.die
       ];
@@ -441,6 +444,15 @@
         if (ts > 0) return ts;
       }
       return 0;
+    }
+
+    function hasDeathFieldInRow(row) {
+      return [
+        "lastDie", "dieTime", "diedAt", "dieAt",
+        "deathTime", "death_time", "deadTime", "dead_time",
+        "deathTimeGMT7", "deathTimeGmt7", "death_time_gmt7",
+        "Death Time GMT+7", "Death Time", "gioDie", "timeDie", "timeDead", "die"
+      ].some(k => row && Object.prototype.hasOwnProperty.call(row, k));
     }
 
     function normalizeApiItems(list, defaultLabel = "", uidPrefix = "") {
@@ -457,7 +469,6 @@
         const dieTs = getDieTimestamp(row);
         let spawnTs = parseTimestamp(row?.nextSpawn);
 
-        // Chỉ ẩn boss chưa có time dead (không lọc trùng giờ)
         if (isInva) {
           if (row?.hasDie === false || !dieTs) return;
           if (!spawnTs) {
@@ -467,6 +478,7 @@
           if (!spawnTs) return;
         } else {
           if (row?.hasDie === false) return;
+          if (REQUIRE_DEATH_FOR_ALL && hasDeathFieldInRow(row) && !dieTs) return;
           if (!spawnTs) {
             const cd = Number(row?.cooldownHours || row?.cooldown || 0);
             if (dieTs > 0 && cd > 0) spawnTs = dieTs + cd * 3600000;
@@ -527,7 +539,6 @@
           } catch (_) {}
         }
 
-        // Ghép thẳng, không xóa bất kỳ con nào khi trùng giờ
         const items = [...mainItems, ...invaItems];
         if (items.length > 0) {
           bossList = items;
