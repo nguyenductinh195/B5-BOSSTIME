@@ -271,6 +271,7 @@
   <script>
     const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzgK75gMHlD7dq6hhfAF64fEnqGshY-QxXWfUskzqibDHkQAORKfTOV4d6PAr8SLlDmnA/exec";
     const HOLD_SEC = 180; // Hold đúng vị trí theo giờ spawn 3 phút rồi đẩy xuống dưới
+    const DEDUPE_INVA_WITH_MAIN = true; // Nếu đã có boss thường cùng giờ thì bỏ dòng inva trùng
 
     const BOSS_POINTS = {
       Peace: {
@@ -429,9 +430,13 @@
     function getDieTimestamp(row) {
       const candidates = [
         row?.lastDie, row?.dieTime, row?.diedAt, row?.dieAt,
+        row?.deathTime, row?.death_time, row?.dieTimestamp,
         row?.gioDie, row?.timeDie, row?.last_die, row?.die
       ];
       for (const c of candidates) {
+        if (c === false || c === null || c === undefined) continue;
+        const s = String(c).trim().toLowerCase();
+        if (!s || s === "-" || s === "null" || s === "undefined" || s === "nan" || s === "chưa có") continue;
         const ts = parseTimestamp(c);
         if (ts > 0) return ts;
       }
@@ -454,8 +459,8 @@
         let spawnTs = parseTimestamp(row?.nextSpawn);
 
         if (isInva) {
-          // Chưa có thông tin giờ die thì không hiện trên list
-          if (!dieTs) continue;
+          // Bắt buộc có thông tin giờ die mới hiển thị trên danh sách
+          if (row?.hasDie === false || !dieTs) continue;
           if (!spawnTs) {
             const cd = Number(row?.cooldownHours || row?.cooldown || 0);
             if (cd > 0) spawnTs = dieTs + cd * 3600000;
@@ -493,6 +498,18 @@
       return items;
     }
 
+    function mergeAndDedupeItems(mainItems, invaItems) {
+      const result = [...mainItems];
+      const mainKeys = new Set(mainItems.map(i => `${i.dateKey}|${i.timeStr}|${i.name}`));
+
+      for (const item of invaItems) {
+        const baseKey = `${item.dateKey}|${item.timeStr}|${item.name}`;
+        if (DEDUPE_INVA_WITH_MAIN && mainKeys.has(baseKey)) continue;
+        result.push(item);
+      }
+      return result;
+    }
+
     async function loadFromApi() {
       if (!SHEET_API_URL || SHEET_API_URL.includes("DAN_URL_WEB_APP")) return;
       const btn = $("btnLoadSheet");
@@ -501,10 +518,11 @@
         const res = await fetch(SHEET_API_URL, { cache: "no-store" });
         const data = await res.json();
         const mainList = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
-        let items = normalizeApiItems(mainList);
+        const mainItems = normalizeApiItems(mainList);
+        let invaItems = [];
 
         if (Array.isArray(data?.inva)) {
-          items = items.concat(normalizeApiItems(data.inva, "inva"));
+          invaItems = normalizeApiItems(data.inva, "inva");
         } else {
           try {
             const sep = SHEET_API_URL.includes("?") ? "&" : "?";
@@ -512,11 +530,12 @@
             const invaData = await resInva.json();
             const invaList = Array.isArray(invaData) ? invaData : (Array.isArray(invaData?.data) ? invaData.data : []);
             if (invaList.length > 0 && invaList !== mainList) {
-              items = items.concat(normalizeApiItems(invaList, "inva"));
+              invaItems = normalizeApiItems(invaList, "inva");
             }
           } catch (_) {}
         }
 
+        const items = mergeAndDedupeItems(mainItems, invaItems);
         if (items.length > 0) {
           bossList = items;
           alertedKeys.clear();
