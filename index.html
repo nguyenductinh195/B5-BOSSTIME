@@ -20,6 +20,7 @@
       --green: #2e7d32;
       --cyan: #00838f;
       --red: #d32f2f;
+      --inva: #8e24aa;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { height: 100%; }
@@ -142,6 +143,18 @@
       color: #fff; font-weight: 700; z-index: 1;
     }
     td.name { color: #90caf9; font-weight: 600; }
+    .badge-inva {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 1px 5px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #fff;
+      background: var(--inva);
+      border-radius: 4px;
+      vertical-align: middle;
+      text-transform: lowercase;
+    }
     tr.recent td { color: var(--orange) !important; background: rgba(255, 183, 77, 0.08); }
     tr.spawned td { color: var(--muted) !important; opacity: 0.72; }
     .modal-bg {
@@ -413,21 +426,49 @@
       return Number.isFinite(parsed) ? parsed : 0;
     }
 
-    function normalizeApiItems(list) {
+    function getDieTimestamp(row) {
+      const candidates = [
+        row?.lastDie, row?.dieTime, row?.diedAt, row?.dieAt,
+        row?.gioDie, row?.timeDie, row?.last_die, row?.die
+      ];
+      for (const c of candidates) {
+        const ts = parseTimestamp(c);
+        if (ts > 0) return ts;
+      }
+      return 0;
+    }
+
+    function normalizeApiItems(list, defaultLabel = "") {
       const items = [];
       const seen = new Set();
+
       for (const row of list) {
         const name = String(row?.name || row?.boss || "").replace(/\s+/g, " ").trim().toUpperCase();
         if (!name) continue;
 
+        const rowLabel = String(row?.sheet || row?.source || row?.label || row?.tag || "").toLowerCase();
+        const isInva = defaultLabel === "inva" || rowLabel === "inva";
+        const label = isInva ? "inva" : "";
+
+        const dieTs = getDieTimestamp(row);
         let spawnTs = parseTimestamp(row?.nextSpawn);
-        if (!spawnTs) {
-          const cd = Number(row?.cooldownHours || row?.cooldown || 0);
-          const dieTs = parseTimestamp(row?.lastDie);
-          if (dieTs > 0 && cd > 0) spawnTs = dieTs + cd * 3600000;
-        }
-        if (!spawnTs) {
-          spawnTs = parseTimestamp(row?.spawnTime || row?.timeStr);
+
+        if (isInva) {
+          // Chưa có thông tin giờ die thì không hiện trên list
+          if (!dieTs) continue;
+          if (!spawnTs) {
+            const cd = Number(row?.cooldownHours || row?.cooldown || 0);
+            if (cd > 0) spawnTs = dieTs + cd * 3600000;
+          }
+          if (!spawnTs) continue;
+        } else {
+          if (!spawnTs) {
+            const cd = Number(row?.cooldownHours || row?.cooldown || 0);
+            if (dieTs > 0 && cd > 0) spawnTs = dieTs + cd * 3600000;
+          }
+          if (!spawnTs) {
+            spawnTs = parseTimestamp(row?.spawnTime || row?.timeStr);
+          }
         }
 
         let timeStr = "";
@@ -443,10 +484,10 @@
           timeStr = `${String(+mTime[1]).padStart(2, "0")}:${String(+mTime[2]).padStart(2, "0")}`;
         }
 
-        const key = `${dateKey}|${timeStr}|${name}`;
+        const key = `${dateKey}|${timeStr}|${name}|${label}`;
         if (!seen.has(key)) {
           seen.add(key);
-          items.push({ timeStr, name, spawnTs: spawnTs || null, dateKey });
+          items.push({ timeStr, name, spawnTs: spawnTs || null, dateKey, label });
         }
       }
       return items;
@@ -459,8 +500,23 @@
       try {
         const res = await fetch(SHEET_API_URL, { cache: "no-store" });
         const data = await res.json();
-        const list = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
-        const items = normalizeApiItems(list);
+        const mainList = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
+        let items = normalizeApiItems(mainList);
+
+        if (Array.isArray(data?.inva)) {
+          items = items.concat(normalizeApiItems(data.inva, "inva"));
+        } else {
+          try {
+            const sep = SHEET_API_URL.includes("?") ? "&" : "?";
+            const resInva = await fetch(`${SHEET_API_URL}${sep}sheet=inva`, { cache: "no-store" });
+            const invaData = await resInva.json();
+            const invaList = Array.isArray(invaData) ? invaData : (Array.isArray(invaData?.data) ? invaData.data : []);
+            if (invaList.length > 0 && invaList !== mainList) {
+              items = items.concat(normalizeApiItems(invaList, "inva"));
+            }
+          } catch (_) {}
+        }
+
         if (items.length > 0) {
           bossList = items;
           alertedKeys.clear();
@@ -494,6 +550,10 @@
       ));
       const diffSec = Math.floor((spawnVN - nowVN) / 1000);
       return { spawnVN, diffSec };
+    }
+
+    function formatDisplayName(b) {
+      return b.label === "inva" ? `${b.name} [inva]` : b.name;
     }
 
     function refreshGrid() {
@@ -538,12 +598,13 @@
         const tr = document.createElement("tr");
         if (r.isRecent) tr.className = "recent";
         else if (r.group === 1) tr.className = "spawned";
-        tr.innerHTML = `<td>${r.timeStr}</td><td class="name">${r.name}</td><td>${r.pt} đ</td><td>${r.statusText}</td>`;
+        const badgeHtml = r.label === "inva" ? `<span class="badge-inva">inva</span>` : "";
+        tr.innerHTML = `<td>${r.timeStr}</td><td class="name">${r.name}${badgeHtml}</td><td>${r.pt} đ</td><td>${r.statusText}</td>`;
         body.appendChild(tr);
       }
 
       if (nextBoss) {
-        $("lblNextBoss").textContent = `Boss tiếp theo: ${nextBoss.name} (${nextBoss.timeStr} VN) [${nextBoss.pt} điểm]`;
+        $("lblNextBoss").textContent = `Boss tiếp theo: ${formatDisplayName(nextBoss)} (${nextBoss.timeStr} VN) [${nextBoss.pt} điểm]`;
         const h = Math.floor(nextBoss.diffSec / 3600);
         const m = Math.floor((nextBoss.diffSec % 3600) / 60);
         const s = nextBoss.diffSec % 60;
@@ -556,10 +617,10 @@
       for (const r of rows) {
         if (r.group === 1) continue;
         const datePart = r.dateKey || getVNDateKey(r.spawnVN);
-        const alertKey = `${datePart}_${r.timeStr}_${r.name}`;
+        const alertKey = `${datePart}_${r.timeStr}_${r.name}_${r.label || ""}`;
         if (r.diffSec <= config.alert1Sec && r.diffSec > config.alert1Sec - 3 && !alertedKeys.has(alertKey)) {
           alertedKeys.add(alertKey);
-          triggerAlarm(r.name, r.timeStr, `Còn ${config.alert1Sec} giây nữa Boss xuất hiện!`);
+          triggerAlarm(formatDisplayName(r), r.timeStr, `Còn ${config.alert1Sec} giây nữa Boss xuất hiện!`);
         }
       }
     }
