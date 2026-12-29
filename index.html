@@ -130,7 +130,7 @@
     .sound-checks-row {
       display: flex;
       align-items: center;
-      gap: 24px;
+      gap: 16px;
       flex-wrap: wrap;
     }
     .table-wrap {
@@ -243,6 +243,7 @@
       <div class="sound-checks-row">
         <label class="chk"><input type="checkbox" id="chkContinuous" /> Kêu liên tục đến khi nhấn OK</label>
         <label class="chk"><input type="checkbox" id="chkMute" /> Tắt âm chuông</label>
+        <label class="chk"><input type="checkbox" id="chkHidePopup" /> Tắt thông báo màn hình</label>
       </div>
     </div>
 
@@ -315,7 +316,8 @@
 
     const defaultConfig = {
       soundIndex: 0, alert1Sec: 60, beepCount: 3,
-      continuous: false, muted: false, mode: "Peace", onlyPoint: false, refreshMin: 120
+      continuous: false, muted: false, hidePopup: false,
+      mode: "Peace", onlyPoint: false, refreshMin: 120
     };
 
     let config = { ...defaultConfig };
@@ -403,7 +405,9 @@
       isRinging = true;
       $("popTitle").textContent = `BOSS: ${bossName} (${timeText})`;
       $("popSub").textContent = config.muted ? `${reason} (Đang tắt âm)` : reason;
-      $("alarmModal").style.display = "flex";
+      if (!config.hidePopup) {
+        $("alarmModal").style.display = "flex";
+      }
 
       let played = 0;
       const run = () => {
@@ -413,6 +417,7 @@
           played++;
         } else {
           clearInterval(ringTimer);
+          if (config.hidePopup) isRinging = false;
         }
       };
       run();
@@ -627,6 +632,7 @@
     $("numBeepCount").value = config.beepCount;
     $("chkContinuous").checked = config.continuous;
     $("chkMute").checked = config.muted;
+    $("chkHidePopup").checked = config.hidePopup;
     $("chkOnlyPoint").checked = config.onlyPoint;
     $("numRefresh").value = config.refreshMin;
     document.querySelector(`input[name="mode"][value="${config.mode}"]`).checked = true;
@@ -667,6 +673,13 @@
         if (isRinging) $("popSub").textContent = "Đang tắt âm";
       } else if (audioCtx && audioCtx.state === "suspended") {
         audioCtx.resume().catch(() => {});
+      }
+    };
+    $("chkHidePopup").onchange = e => {
+      config.hidePopup = e.target.checked;
+      saveConfig();
+      if (config.hidePopup) {
+        $("alarmModal").style.display = "none";
       }
     };
     $("chkOnlyPoint").onchange = e => { config.onlyPoint = e.target.checked; saveConfig(); refreshGrid(); };
